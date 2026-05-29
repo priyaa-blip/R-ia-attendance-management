@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RÉIA — Attendance Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  /* RÉIA Palette */
+  --burg:       #6B1E2E;
+  --burg-d:     #4E1421;
+  --burg-m:     #8B2D41;
+  --burg-l:     #F5EDE9;
+  --burg-ll:    #FAF4F1;
+  --beige:      #E8DDD0;
+  --beige-d:    #C9B99F;
+  --beige-l:    #F5EFE8;
+  --cream:      #FDFAF6;
+  --black:      #1A1410;
+  --charcoal:   #2D2420;
+  --ink:        #3D3028;
+  --text:       #2D2420;
+  --text2:      #7A6A5E;
+  --text3:      #A89888;
+  --white:      #FFFFFF;
+  --border:     rgba(107,30,46,0.12);
+  --border2:    rgba(107,30,46,0.22);
+
+  /* Status */
+  --s-present:  #2D6A4F;
+  --s-presentl: #D8F3DC;
+  --s-late:     #9C6500;
+  --s-latel:    #FFF3CD;
+  --s-absent:   #B5162B;
+  --s-absentl:  #FDDDE1;
+  --s-leave:    #6B1E2E;
+  --s-leavel:   #F5EDE9;
+  --s-perm:     #5B4FCF;
+  --s-perml:    #EEEBFF;
+  --s-half:     #0E7490;
+  --s-halfl:    #CFFAFE;
+  --s-woff:     #6B7280;
+  --s-woffl:    #F3F4F6;
+  --s-lop:      #7C2D12;
+  --s-lopl:     #FEF3C7;
+
+  --r-sm:4px; --r-md:8px; --r-lg:12px; --r-xl:18px; --r-2xl:24px;
+  --sidebar:260px;
+  --topbar:58px;
+  --font-display:'Cormorant Garamond',Georgia,serif;
+  --font-body:'DM Sans','Segoe UI',sans-serif;
+}
+
+body{
+  font-family:var(--font-body);
+  font-size:13px;
+  background:var(--cream);
+  color:var(--text);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ─── LAYOUT ─────────────────────────────────────────── */
+.shell{display:flex;min-height:100vh}
+
+.sidebar{
+  width:var(--sidebar);
+  background:var(--charcoal);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;
+  z-index:30;
+  overflow:hidden;
+}
+/* Subtle texture overlay */
+.sidebar::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    45deg,transparent,transparent 40px,
+    rgba(255,255,255,0.015) 40px,rgba(255,255,255,0.015) 80px
+  );
+  pointer-events:none;
+}
+
+.main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column}
+
+.topbar{
+  height:var(--topbar);
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  padding:0 1.5rem;
+  display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:20;
+  box-shadow:0 1px 0 var(--border);
+}
+
+.content{padding:1.5rem;flex:1;max-width:1280px}
+
+/* ─── BRAND ──────────────────────────────────────────── */
+.brand{
+  padding:1.5rem 1.25rem 1rem;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.brand-lockup{display:flex;align-items:center;gap:10px}
+.brand-monogram{
+  width:38px;height:38px;
+  background:var(--burg);
+  border-radius:var(--r-md);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);
+  font-size:17px;font-weight:600;
+  color:var(--beige-l);
+  letter-spacing:.05em;
+  flex-shrink:0;
+  box-shadow:0 2px 8px rgba(107,30,46,0.4);
+}
+.brand-name{
+  font-family:var(--font-display);
+  font-size:20px;font-weight:600;
+  color:var(--beige-l);
+  letter-spacing:.12em;
+  line-height:1;
+}
+.brand-tagline{
+  font-size:10px;
+  color:rgba(232,221,208,0.5);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  margin-top:3px;
+}
+
+/* ─── NAV ─────────────────────────────────────────────── */
+.nav{padding:.75rem .75rem;flex:1;overflow-y:auto}
+.nav-section{
+  font-size:9px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(232,221,208,0.35);
+  padding:10px 8px 5px;margin-top:4px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 10px;border-radius:var(--r-md);
+  cursor:pointer;color:rgba(232,221,208,0.6);
+  font-size:12px;font-weight:500;
+  margin-bottom:1px;border:none;background:none;
+  width:100%;text-align:left;transition:all .15s;
+  position:relative;
+}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:var(--beige-l)}
+.nav-item.active{background:var(--burg);color:var(--beige-l)}
+.nav-item.active::before{
+  content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);
+  width:3px;height:18px;background:var(--beige);border-radius:0 3px 3px 0;
+  display:none;
+}
+.nav-icon{font-size:15px;opacity:.8}
+
+.sidebar-footer{
+  padding:.75rem;
+  border-top:1px solid rgba(255,255,255,0.07);
+}
+.theme-toggle{
+  width:100%;padding:8px 10px;border-radius:var(--r-md);
+  border:1px solid rgba(255,255,255,0.08);
+  background:rgba(255,255,255,0.04);
+  color:rgba(232,221,208,0.5);font-size:11px;
+  cursor:pointer;display:flex;align-items:center;gap:8px;
+  font-family:var(--font-body);transition:all .15s;
+}
+.theme-toggle:hover{background:rgba(255,255,255,0.08);color:var(--beige-l)}
+
+/* ─── TOPBAR ELEMENTS ─────────────────────────────────── */
+.page-title{
+  font-family:var(--font-display);
+  font-size:18px;font-weight:500;
+  color:var(--burg);letter-spacing:.03em;flex:1;
+}
+.month-stepper{display:flex;align-items:center;gap:6px}
+.ms-btn{
+  width:28px;height:28px;border:1px solid var(--border2);
+  border-radius:var(--r-sm);background:var(--white);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:all .12s;
+}
+.ms-btn:hover{background:var(--burg-ll);border-color:var(--burg);color:var(--burg)}
+.ms-label{
+  font-family:var(--font-display);
+  font-size:15px;font-weight:600;
+  min-width:130px;text-align:center;color:var(--text);letter-spacing:.02em;
+}
+.store-tabs{display:flex;background:var(--beige-l);border-radius:var(--r-lg);padding:3px;gap:2px}
+.st-btn{
+  padding:5px 14px;border-radius:10px;border:none;
+  background:none;font-size:11px;font-weight:600;
+  letter-spacing:.03em;cursor:pointer;color:var(--text2);
+  font-family:var(--font-body);transition:all .15s;
+}
+.st-btn:hover{color:var(--burg)}
+.st-btn.active{background:var(--burg);color:var(--white);box-shadow:0 1px 4px rgba(107,30,46,0.3)}
+
+/* ─── BUTTONS ─────────────────────────────────────────── */
+.btn{
+  height:32px;padding:0 14px;
+  border:1px solid var(--border2);border-radius:var(--r-md);
+  background:var(--white);color:var(--text);
+  font-size:11px;font-weight:600;letter-spacing:.03em;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;font-family:var(--font-body);
+  transition:all .14s;
+}
+.btn:hover{background:var(--burg-ll);border-color:var(--burg);color:var(--burg)}
+.btn-primary{
+  background:var(--burg);color:var(--white);
+  border-color:var(--burg-d);
+  box-shadow:0 1px 4px rgba(107,30,46,0.25);
+}
+.btn-primary:hover{background:var(--burg-d);border-color:var(--burg-d);color:var(--white)}
+.btn-ghost{border:none;background:none;color:var(--text2)}
+.btn-ghost:hover{background:var(--burg-ll);color:var(--burg);border:none}
+.btn-danger{color:var(--s-absent);border-color:rgba(181,22,43,0.2)}
+.btn-danger:hover{background:var(--s-absentl);border-color:rgba(181,22,43,0.3)}
+.btn-sm{height:26px;padding:0 9px;font-size:10px}
+.btn-icon{width:28px;padding:0;justify-content:center}
+
+/* ─── METRICS GRID ────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:1.25rem}
+.kpi{
+  background:var(--white);border:1px solid var(--border);
+  border-radius:var(--r-xl);padding:16px 18px;
+  position:relative;overflow:hidden;
+  transition:transform .15s,box-shadow .15s;
+}
+.kpi:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(107,30,46,0.08)}
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--kpi-color,var(--beige-d));border-radius:var(--r-xl) var(--r-xl) 0 0;
+}
+.kpi-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin-bottom:6px}
+.kpi-value{font-family:var(--font-display);font-size:32px;font-weight:600;line-height:1;color:var(--kpi-color,var(--text))}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:4px}
+
+/* ─── CARD ────────────────────────────────────────────── */
+.card{
+  background:var(--white);border:1px solid var(--border);
+  border-radius:var(--r-xl);overflow:hidden;margin-bottom:1.25rem;
+  box-shadow:0 1px 3px rgba(107,30,46,0.04);
+}
+.card-head{
+  padding:14px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-bottom:1px solid var(--border);
+  flex-wrap:wrap;gap:8px;
+  background:var(--burg-ll);
+}
+.card-title{
+  font-family:var(--font-display);
+  font-size:15px;font-weight:600;color:var(--burg-d);letter-spacing:.02em;
+}
+.card-sub{font-size:10px;color:var(--text2);margin-top:1px}
+.card-body{padding:16px}
+.card-body.np{padding:0}
+
+/* ─── TABLE ───────────────────────────────────────────── */
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{
+  padding:10px 12px;text-align:left;
+  font-size:9px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--text3);
+  background:var(--burg-ll);
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;position:sticky;top:0;
+}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--burg-ll)}
+.ta-c{text-align:center}
+.ta-r{text-align:right}
+
+/* ─── STATUS BADGES ───────────────────────────────────── */
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 9px;border-radius:20px;
+  font-size:10px;font-weight:700;
+  letter-spacing:.03em;white-space:nowrap;
+}
+.b-present{background:var(--s-presentl);color:var(--s-present)}
+.b-late   {background:var(--s-latel);   color:var(--s-late)}
+.b-absent {background:var(--s-absentl); color:var(--s-absent)}
+.b-leave  {background:var(--s-leavel);  color:var(--s-leave)}
+.b-perm   {background:var(--s-perml);   color:var(--s-perm)}
+.b-half   {background:var(--s-halfl);   color:var(--s-half)}
+.b-woff   {background:var(--s-woffl);   color:var(--s-woff)}
+.b-lop    {background:var(--s-lopl);    color:var(--s-lop);border:1px solid rgba(124,45,18,0.3)}
+.b-nodata {background:var(--beige-l);   color:var(--text3)}
+.b-s1     {background:var(--burg-l);    color:var(--burg-d)}
+.b-s2     {background:var(--beige);     color:var(--ink)}
+
+/* ─── FORM ELEMENTS ───────────────────────────────────── */
+.fg{margin-bottom:0}
+.fg label{
+  display:block;font-size:9px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text2);margin-bottom:4px;
+}
+.fg input,.fg select,.fg textarea{
+  width:100%;height:36px;padding:0 10px;
+  border:1px solid var(--border2);border-radius:var(--r-md);
+  background:var(--cream);color:var(--text);
+  font-size:12px;font-family:var(--font-body);
+  transition:border-color .12s,box-shadow .12s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{
+  outline:none;border-color:var(--burg);
+  box-shadow:0 0 0 3px rgba(107,30,46,0.08);
+}
+.fg textarea{height:70px;padding:8px 10px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.span2{grid-column:span 2}
+
+/* ─── MODAL ───────────────────────────────────────────── */
+.overlay{
+  position:fixed;inset:0;
+  background:rgba(26,20,16,0.55);
+  backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;
+  z-index:200;animation:fadeIn .18s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--white);border-radius:var(--r-2xl);
+  border:1px solid var(--border);
+  width:480px;max-width:96vw;max-height:90vh;overflow-y:auto;
+  box-shadow:0 20px 60px rgba(26,20,16,0.22);
+  animation:slideUp .2s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{
+  padding:20px 22px 16px;
+  border-bottom:1px solid var(--border);
+  background:var(--burg-ll);
+}
+.modal-head h2{
+  font-family:var(--font-display);font-size:20px;
+  font-weight:600;color:var(--burg-d);letter-spacing:.03em;
+}
+.modal-head p{font-size:11px;color:var(--text2);margin-top:3px}
+.modal-body{padding:20px 22px}
+.modal-foot{
+  padding:14px 22px;border-top:1px solid var(--border);
+  display:flex;gap:8px;justify-content:flex-end;
+  background:var(--beige-l);
+}
+
+/* ─── SECTION VISIBILITY ──────────────────────────────── */
+.section{display:none}.section.active{display:block}
+
+/* ─── DAILY QUICK-ENTRY BANNER ────────────────────────── */
+.entry-banner{
+  background:var(--burg);
+  border-radius:var(--r-xl);
+  padding:16px 20px;
+  margin-bottom:1.25rem;
+  display:grid;
+  grid-template-columns:auto 1fr 1fr 1fr 1fr auto auto;
+  gap:10px;align-items:end;
+  box-shadow:0 4px 20px rgba(107,30,46,0.2);
+}
+.eb-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(232,221,208,0.6);margin-bottom:4px}
+.eb-input{
+  width:100%;height:34px;padding:0 10px;
+  border:1px solid rgba(232,221,208,0.25);border-radius:var(--r-md);
+  background:rgba(255,255,255,0.1);color:var(--beige-l);
+  font-size:12px;font-family:var(--font-body);
+  transition:border-color .12s,background .12s;
+}
+.eb-input:focus{outline:none;border-color:rgba(232,221,208,0.6);background:rgba(255,255,255,0.15)}
+.eb-input option{background:var(--charcoal);color:var(--beige-l)}
+.eb-add-btn{
+  height:34px;padding:0 16px;
+  background:var(--beige);border:none;
+  border-radius:var(--r-md);
+  font-size:11px;font-weight:700;letter-spacing:.05em;
+  color:var(--burg-d);cursor:pointer;
+  display:flex;align-items:center;gap:5px;
+  font-family:var(--font-body);
+  white-space:nowrap;transition:all .14s;
+  box-shadow:0 2px 8px rgba(0,0,0,0.15);
+}
+.eb-add-btn:hover{background:var(--white);transform:translateY(-1px)}
+
+/* ─── ATTENDANCE MATRIX ───────────────────────────────── */
+.matrix-cell{
+  min-width:32px;padding:5px 2px;
+  text-align:center;font-size:10px;font-weight:700;
+  border-radius:3px;cursor:default;transition:transform .1s;
+}
+.matrix-cell:hover{transform:scale(1.2);z-index:2;position:relative}
+.mc-present{background:var(--s-presentl);color:var(--s-present)}
+.mc-late   {background:var(--s-latel);   color:var(--s-late)}
+.mc-absent {background:var(--s-absentl); color:var(--s-absent)}
+.mc-leave  {background:var(--s-leavel);  color:var(--s-leave)}
+.mc-perm   {background:var(--s-perml);   color:var(--s-perm)}
+.mc-half   {background:var(--s-halfl);   color:var(--s-half)}
+.mc-weekend{background:var(--beige-l);   color:var(--text3)}
+.mc-woff   {background:var(--s-woffl);   color:var(--s-woff)}
+.mc-lop    {background:var(--s-lopl);    color:var(--s-lop)}
+.mc-empty  {color:var(--text3)}
+
+/* ─── PROGRESS BAR ────────────────────────────────────── */
+.prog-wrap{display:flex;align-items:center;gap:7px}
+.prog-bar{flex:1;height:5px;background:var(--beige);border-radius:3px;overflow:hidden;min-width:50px}
+.prog-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.prog-pct{font-size:10px;font-weight:700;min-width:30px;text-align:right}
+
+/* ─── REPORT STYLES ───────────────────────────────────── */
+.report-summary{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
+  gap:8px;margin-bottom:1.25rem;
+}
+.rs-box{
+  background:var(--burg-ll);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:12px 14px;text-align:center;
+}
+.rs-val{font-family:var(--font-display);font-size:26px;font-weight:600;line-height:1}
+.rs-lbl{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin-top:4px}
+.remark-excellent{color:var(--s-present);font-weight:700}
+.remark-good     {color:#2D6A4F}
+.remark-avg      {color:var(--s-late);font-weight:600}
+.remark-attention{color:var(--s-absent);font-weight:700}
+.remark-critical {color:var(--s-absent);font-weight:800;text-transform:uppercase;font-size:10px}
+
+/* ─── UPLOAD ZONE ─────────────────────────────────────── */
+.drop-zone{
+  border:2px dashed var(--border2);border-radius:var(--r-xl);
+  padding:2rem;text-align:center;cursor:pointer;
+  transition:all .15s;background:var(--burg-ll);
+}
+.drop-zone:hover{background:var(--beige-l);border-color:var(--burg)}
+.drop-zone-icon{font-size:36px;color:var(--beige-d);display:block;margin-bottom:8px}
+.code-block{
+  font-family:monospace;background:var(--beige-l);
+  border:1px solid var(--border);border-radius:var(--r-md);
+  padding:10px 14px;font-size:11px;color:var(--text);margin:8px 0;
+}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.chip{
+  padding:3px 9px;border-radius:20px;font-size:10px;
+  background:var(--beige);border:1px solid var(--border);
+  color:var(--text2);font-family:monospace;
+}
+
+/* ─── TOAST ───────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:1.5rem;right:1.5rem;
+  background:var(--charcoal);color:var(--beige-l);
+  padding:11px 18px;border-radius:var(--r-lg);
+  font-size:12px;font-weight:500;z-index:999;
+  box-shadow:0 8px 24px rgba(26,20,16,0.25);
+  animation:toastIn .2s ease;pointer-events:none;
+  border-left:3px solid var(--burg);
+}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── DIVIDER ─────────────────────────────────────────── */
+.sep{height:1px;background:var(--border);margin:1.25rem 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+
+/* ─── SEARCH ──────────────────────────────────────────── */
+.search-wrap{position:relative;display:inline-flex;align-items:center}
+.search-icon{position:absolute;left:9px;color:var(--text3);font-size:13px;pointer-events:none}
+.search-input{
+  height:30px;padding:0 10px 0 28px;
+  border:1px solid var(--border2);border-radius:var(--r-md);
+  background:var(--cream);color:var(--text);
+  font-size:12px;font-family:var(--font-body);width:180px;
+}
+.search-input:focus{outline:none;border-color:var(--burg);box-shadow:0 0 0 3px rgba(107,30,46,0.07)}
+
+/* ─── EMPTY STATE ─────────────────────────────────────── */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text2)}
+.empty-icon{font-size:42px;color:var(--beige-d);display:block;margin-bottom:10px}
+
+/* ─── SHIFT TAG ───────────────────────────────────────── */
+.shift-tag{
+  font-size:9px;font-weight:700;padding:2px 6px;
+  border-radius:3px;background:var(--beige);
+  color:var(--text2);letter-spacing:.04em;text-transform:uppercase;
+}
+
+/* ─── PRINT ───────────────────────────────────────────── */
+@media print{
+  .sidebar,.topbar,.entry-banner,.no-print,
+  .btn-ghost,.btn-danger{display:none!important}
+  .main{margin:0}.content{padding:0}
+  body{background:white;font-size:11px}
+  .card{border:1px solid #ccc;break-inside:avoid;box-shadow:none}
+  .kpi-grid{grid-template-columns:repeat(5,1fr)}
+}
+
+/* ─── RESPONSIVE ──────────────────────────────────────── */
+@media(max-width:768px){
+  .sidebar{width:100%;height:auto;position:relative;flex-direction:row;border-right:none;border-bottom:1px solid rgba(255,255,255,0.08)}
+  .main{margin-left:0}
+  .shell{flex-direction:column}
+  .nav{display:flex;padding:6px;overflow-x:auto;gap:2px}
+  .nav-section,.sidebar-footer{display:none}
+  .nav-item{flex-shrink:0;padding:7px 10px}
+  .brand{padding:.75rem 1rem;border-right:1px solid rgba(255,255,255,0.08);border-bottom:none}
+  .brand-tagline{display:none}
+  .entry-banner{grid-template-columns:1fr 1fr;gap:8px}
+  .topbar{flex-wrap:wrap;height:auto;padding:.75rem 1rem;gap:8px}
+  .form-grid{grid-template-columns:1fr}
+  .span2{grid-column:span 1}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══ SIDEBAR ══════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-lockup">
+      <div class="brand-monogram">R</div>
+      <div>
+        <div class="brand-name">RÉIA</div>
+        <div class="brand-tagline">Attendance Management</div>
+      </div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <button class="nav-item active" onclick="go('dashboard')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" onclick="go('log')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Daily Log
+    </button>
+    <div class="nav-section">Analysis</div>
+    <button class="nav-item" onclick="go('attendance')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="8 14 10 16 16 12"/></svg>
+      Attendance
+    </button>
+    <button class="nav-item" onclick="go('report')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Month-End Report
+    </button>
+    <div class="nav-section">Setup</div>
+    <button class="nav-item" onclick="go('employees')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Employees
+    </button>
+    <button class="nav-item" onclick="go('import')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      Import / Export
+    </button>
+    <button class="nav-item" onclick="go('settings')">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Leave Policy
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="theme-toggle" onclick="toggleTheme()">
+      <svg id="theme-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span id="theme-lbl">Light mode</span>
+    </button>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ══════════════════════════════════════════════ -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">Dashboard</div>
+    <div class="month-stepper">
+      <button class="ms-btn" onclick="changeMonth(-1)">&#8249;</button>
+      <span class="ms-label" id="month-lbl">—</span>
+      <button class="ms-btn" onclick="changeMonth(1)">&#8250;</button>
+    </div>
+    <div class="store-tabs" id="sf-main">
+      <button class="st-btn active" onclick="setSF('all',this,'sf-main')">All Stores</button>
+      <button class="st-btn" onclick="setSF('Store 1',this,'sf-main')">Store 1</button>
+      <button class="st-btn" onclick="setSF('Store 2',this,'sf-main')">Store 2</button>
+    </div>
+    <button class="btn btn-primary no-print" onclick="openAddLog()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Entry
+    </button>
+    <button class="btn no-print" onclick="window.print()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══════════════════════════════════════ -->
+    <div id="s-dashboard" class="section active">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Today's Check-ins</div><div class="card-sub" id="today-label"></div></div>
+          </div>
+          <div class="card-body np">
+            <div class="tbl-scroll">
+              <table>
+                <thead><tr><th>Employee</th><th>Store</th><th>In</th><th>Out</th><th>Status</th></tr></thead>
+                <tbody id="today-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Month at a Glance</div></div>
+          <div class="card-body np">
+            <div class="tbl-scroll">
+              <table>
+                <thead><tr><th>Employee</th><th>Present</th><th>Late</th><th>Leave</th><th>W.Off</th><th>LOP</th><th>Absent</th></tr></thead>
+                <tbody id="glance-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ DAILY LOG ══════════════════════════════════════ -->
+    <div id="s-log" class="section">
+      <!-- Quick entry banner -->
+      <div class="entry-banner no-print">
+        <div>
+          <div class="eb-label">Employee</div>
+          <select class="eb-input" id="eb-emp"></select>
+        </div>
+        <div>
+          <div class="eb-label">Date</div>
+          <input type="date" class="eb-input" id="eb-date">
+        </div>
+        <div>
+          <div class="eb-label">Check-in</div>
+          <input type="time" class="eb-input" id="eb-in">
+        </div>
+        <div>
+          <div class="eb-label">Check-out</div>
+          <input type="time" class="eb-input" id="eb-out">
+        </div>
+        <div>
+          <div class="eb-label">Status</div>
+          <select class="eb-input" id="eb-status">
+            <option>Present</option><option>Late</option>
+            <option>Half Day</option><option>Leave</option>
+            <option>Week Off</option>
+            <option>Permission</option><option>Absent</option>
+          </select>
+        </div>
+        <button class="eb-add-btn" onclick="quickAdd()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add
+        </button>
+        <button class="eb-add-btn" onclick="openAddLog()" style="background:rgba(255,255,255,0.15);color:var(--beige-l)">
+          Full form
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Attendance Log</div>
+          <div class="row no-print">
+            <input type="date" id="log-date-filter" style="height:30px;padding:0 8px;border:1px solid var(--border2);border-radius:var(--r-md);background:var(--cream);color:var(--text);font-size:11px;font-family:var(--font-body)" onchange="renderLog()">
+            <div class="search-wrap">
+              <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="search-input" id="log-search" placeholder="Search name..." oninput="renderLog()">
+            </div>
+          </div>
+        </div>
+        <div class="card-body np">
+          <div class="tbl-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Day</th><th>Employee</th><th>Store</th>
+                  <th>Shift</th><th>Check-in</th><th>Check-out</th>
+                  <th>Hours</th><th>Status</th><th>Note</th>
+                  <th class="no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ATTENDANCE MATRIX ═══════════════════════════════ -->
+    <div id="s-attendance" class="section">
+      <div class="row" style="margin-bottom:1rem">
+        <div class="store-tabs" id="sf-att">
+          <button class="st-btn active" onclick="setSF('all',this,'sf-att')">All Stores</button>
+          <button class="st-btn" onclick="setSF('Store 1',this,'sf-att')">Store 1</button>
+          <button class="st-btn" onclick="setSF('Store 2',this,'sf-att')">Store 2</button>
+        </div>
+        <div class="spacer"></div>
+        <div style="display:flex;gap:12px;align-items:center;font-size:10px;color:var(--text2)">
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-presentl);border:1px solid var(--s-present);margin-right:3px"></span>P = Present</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-latel);border:1px solid var(--s-late);margin-right:3px"></span>L = Late</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-absentl);border:1px solid var(--s-absent);margin-right:3px"></span>A = Absent</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-leavel);border:1px solid var(--s-leave);margin-right:3px"></span>Lv = Leave</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-perml);border:1px solid var(--s-perm);margin-right:3px"></span>Pe = Permission</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-woffl);border:1px solid var(--s-woff);margin-right:3px"></span>WO = Week Off</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--s-lopl);border:1px solid var(--s-lop);margin-right:3px"></span>LOP = Loss of Pay</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title" id="att-matrix-title">Attendance Matrix</div></div>
+        <div class="card-body np"><div class="tbl-scroll" id="att-matrix-wrap"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Employee Summary</div></div>
+        <div class="card-body np">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th>Employee</th><th>Store</th><th>Shift</th><th>Working Days</th><th>Present</th><th>Late</th><th>Absent</th><th>Leave</th><th>Week Off</th><th>LOP</th><th>Permission</th><th>Avg Check-in</th><th>Total Hours</th><th>Attendance %</th></tr></thead>
+              <tbody id="att-summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ REPORT ══════════════════════════════════════════ -->
+    <div id="s-report" class="section">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title" id="report-title">Month-End Report</div>
+            <div class="card-sub" id="report-sub"></div>
+          </div>
+          <div class="row no-print">
+            <div class="store-tabs" id="sf-rep">
+              <button class="st-btn active" onclick="setSF('all',this,'sf-rep')">All</button>
+              <button class="st-btn" onclick="setSF('Store 1',this,'sf-rep')">Store 1</button>
+              <button class="st-btn" onclick="setSF('Store 2',this,'sf-rep')">Store 2</button>
+            </div>
+            <button class="btn" onclick="exportReport()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+            <button class="btn" onclick="window.print()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Print
+            </button>
+          </div>
+        </div>
+        <div class="card-body" id="report-body"></div>
+      </div>
+    </div>
+
+    <!-- ══ EMPLOYEES ═══════════════════════════════════════ -->
+    <div id="s-employees" class="section">
+      <div class="row" style="margin-bottom:1rem">
+        <div class="search-wrap">
+          <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-input" id="emp-search" placeholder="Search employee..." oninput="renderEmp()">
+        </div>
+        <div class="store-tabs" id="sf-emp">
+          <button class="st-btn active" onclick="setSF('all',this,'sf-emp')">All</button>
+          <button class="st-btn" onclick="setSF('Store 1',this,'sf-emp')">Store 1</button>
+          <button class="st-btn" onclick="setSF('Store 2',this,'sf-emp')">Store 2</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" onclick="openEmpModal()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Employee
+        </button>
+      </div>
+      <div class="card">
+        <div class="card-body np">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th>Name</th><th>Store</th><th>Shift</th><th>Shift Start</th><th>Grace Period</th><th>This Month</th><th class="no-print">Actions</th></tr></thead>
+              <tbody id="emp-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ IMPORT ══════════════════════════════════════════ -->
+    <div id="s-import" class="section">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Import Attendance from CSV</div></div>
+        <div class="card-body">
+          <div class="drop-zone" onclick="document.getElementById('csv-in').click()">
+            <svg class="drop-zone-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <strong style="font-size:14px;color:var(--text)">Click to upload CSV</strong>
+            <p style="margin-top:5px">Export your register/Excel as CSV and drop it here</p>
+            <input type="file" id="csv-in" accept=".csv" style="display:none" onchange="handleCSV(event)">
+          </div>
+          <div id="import-result" style="margin-top:10px"></div>
+          <div class="sep"></div>
+          <p style="font-weight:700;margin-bottom:6px;font-size:12px">Expected CSV format</p>
+          <div class="code-block">Name, Store, Date, Check-in, Check-out, Status, Note</div>
+          <div class="chips">
+            <span class="chip">Name</span><span class="chip">Store</span>
+            <span class="chip">Date (YYYY-MM-DD)</span>
+            <span class="chip">Check-in (10:15)</span>
+            <span class="chip">Check-out (20:30)</span>
+            <span class="chip">Status</span>
+            <span class="chip">Note (optional)</span>
+          </div>
+          <div class="sep"></div>
+          <div class="row">
+            <button class="btn" onclick="dlTemplate()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Template
+            </button>
+            <button class="btn" onclick="exportAll()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Export All Data
+            </button>
+            <button class="btn" onclick="loadSample()">Load Sample Data</button>
+            <button class="btn btn-danger" onclick="clearAll()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Clear All
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ═══════════════════════════════════════ -->
+    <div id="s-settings" class="section">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Leave Policy Configuration</div><div class="card-sub">Set monthly leave limits and late-coming LOP thresholds</div></div></div>
+        <div class="card-body">
+          <div class="form-grid" style="max-width:500px;gap:18px">
+            <div class="fg">
+              <label>Week Offs Per Month</label>
+              <input type="number" id="pol-woff" min="1" max="8" value="4">
+              <div style="font-size:10px;color:var(--text3);margin-top:4px">Standard: 4 (one per week)</div>
+            </div>
+            <div class="fg">
+              <label>Casual Leaves Per Month</label>
+              <input type="number" id="pol-cl" min="0" max="10" value="2">
+              <div style="font-size:10px;color:var(--text3);margin-top:4px">Leaves beyond this = LOP</div>
+            </div>
+            <div class="fg span2">
+              <label>Late Coming Warnings Before LOP</label>
+              <input type="number" id="pol-late" min="1" max="10" value="3">
+              <div style="font-size:10px;color:var(--text3);margin-top:4px">e.g. if set to 3: 1st–3rd late = warning only, 4th late onwards = Loss of Pay</div>
+            </div>
+          </div>
+          <div style="margin-top:1.5rem;display:flex;gap:10px;align-items:center">
+            <button class="btn btn-primary" onclick="savePolicy()">Save Policy</button>
+            <span id="policy-saved-msg" style="font-size:11px;color:var(--s-present);display:none">✓ Policy saved</span>
+          </div>
+          <div class="sep"></div>
+          <div style="background:var(--beige-l);border-radius:var(--r-lg);padding:14px 18px;font-size:12px;line-height:1.8;color:var(--text2)">
+            <strong style="color:var(--text);display:block;margin-bottom:6px">How LOP is calculated:</strong>
+            <div>• Each employee gets <strong id="pol-display-cl">2</strong> casual leaves/month and <strong id="pol-display-woff">4</strong> week offs/month.</div>
+            <div>• Up to <strong id="pol-display-late">3</strong> late arrivals per month are counted as warnings (no pay deduction).</div>
+            <div>• Late arrivals beyond the threshold are flagged as <span class="badge b-lop" style="font-size:9px">LOP</span>.</div>
+            <div>• Leaves taken beyond the casual leave limit are also flagged as <span class="badge b-lop" style="font-size:9px">LOP</span>.</div>
+            <div>• Total LOP = (excess late days) + (excess leave days) + (manually marked LOP entries).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- content -->
+</div><!-- main -->
+</div><!-- shell -->
+
+<div id="modal-root"></div>
+
+<script>
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS_FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+let S={
+  month:new Date().getMonth(), year:new Date().getFullYear(),
+  store:'all', storeAtt:'all', storeRep:'all', storeEmp:'all',
+  theme:'light',
+  employees:[], logs:[],
+  policy:{
+    weekOffPerMonth:4,     // 4 week-off days per month (1 per week)
+    casualLeavesPerMonth:2, // 2 casual leaves per month
+    lateWarningsBeforeLOP:3 // after 3 late arrivals in a month → LOP
+  }
+};
+
+// ─── PERSIST ──────────────────────────────────────────────
+function save(){try{localStorage.setItem('reia_v1',JSON.stringify({e:S.employees,l:S.logs,t:S.theme,p:S.policy}))}catch(e){}}
+function load(){try{const d=localStorage.getItem('reia_v1');if(d){const p=JSON.parse(d);S.employees=p.e||[];S.logs=p.l||[];S.theme=p.t||'light';if(p.p)S.policy=Object.assign({},S.policy,p.p)}}catch(e){}}
+
+load();
+if(!S.employees.length) loadSample(true);
+
+// ─── THEME (kept minimal — user asked for fixed palette) ──
+function toggleTheme(){
+  // For branded tool, just indicate on/off state
+  toast('Palette is fixed to RÉIA brand colours');
+}
+
+// ─── NAVIGATION ────────────────────────────────────────────
+const PAGE_TITLES={dashboard:'Dashboard',log:'Daily Log',attendance:'Attendance Matrix',report:'Month-End Report',employees:'Employees',import:'Import & Export',settings:'Leave Policy'};
+function go(tab){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+tab).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b=>{if(b.getAttribute('onclick').includes("'"+tab+"'"))b.classList.add('active')});
+  document.getElementById('page-title').textContent=PAGE_TITLES[tab]||'';
+  if(tab==='settings')loadPolicyForm();
+  renderAll();
+}
+function loadPolicyForm(){
+  document.getElementById('pol-woff').value=S.policy.weekOffPerMonth;
+  document.getElementById('pol-cl').value=S.policy.casualLeavesPerMonth;
+  document.getElementById('pol-late').value=S.policy.lateWarningsBeforeLOP;
+  document.getElementById('pol-display-cl').textContent=S.policy.casualLeavesPerMonth;
+  document.getElementById('pol-display-woff').textContent=S.policy.weekOffPerMonth;
+  document.getElementById('pol-display-late').textContent=S.policy.lateWarningsBeforeLOP;
+}
+function savePolicy(){
+  const wo=parseInt(document.getElementById('pol-woff').value)||4;
+  const cl=parseInt(document.getElementById('pol-cl').value)||2;
+  const lt=parseInt(document.getElementById('pol-late').value)||3;
+  S.policy={weekOffPerMonth:wo,casualLeavesPerMonth:cl,lateWarningsBeforeLOP:lt};
+  save();renderAll();loadPolicyForm();
+  const msg=document.getElementById('policy-saved-msg');
+  msg.style.display='inline';setTimeout(()=>msg.style.display='none',2500);
+  toast('Leave policy updated');
+}
+function changeMonth(d){S.month+=d;if(S.month>11){S.month=0;S.year++}if(S.month<0){S.month=11;S.year--}renderAll()}
+
+function setSF(v,el,group){
+  document.querySelectorAll('#'+group+' .st-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if(group==='sf-main')S.store=v;
+  else if(group==='sf-att')S.storeAtt=v;
+  else if(group==='sf-rep')S.storeRep=v;
+  else if(group==='sf-emp')S.storeEmp=v;
+  renderAll();
+}
+
+// ─── HELPERS ──────────────────────────────────────────────
+function dk(d){return d instanceof Date?d.toISOString().split('T')[0]:d}
+function today(){return dk(new Date())}
+function parseTime(t){if(!t)return null;const[h,m]=(t||'').split(':').map(Number);return isNaN(h)?null:h*60+m}
+function fmtHrs(mins){if(mins===null||mins===undefined||mins<0)return'—';const h=Math.floor(mins/60),m=mins%60;return h+'h'+(m?' '+m+'m':'')}
+function minToStr(m){if(m===null||m===undefined)return'—';const h=Math.floor(m/60),mn=m%60;return String(h).padStart(2,'0')+':'+String(mn).padStart(2,'0')}
+function avg(arr){const v=arr.filter(x=>x!==null&&x!==undefined);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
+function wdInMonth(y,m){let c=0;for(let d=1;d<=31;d++){const dt=new Date(y,m,d);if(dt.getMonth()!==m)break;if(!isWE(dt))c++}return c}
+function isWE(d){const day=new Date(d).getDay();return day===0||day===6}
+
+const STATUS_BADGE={Present:'b-present',Late:'b-late',Absent:'b-absent',Leave:'b-leave',Permission:'b-perm','Half Day':'b-half','Week Off':'b-woff','LOP':'b-lop'};
+function badge(s){return`<span class="badge ${STATUS_BADGE[s]||'b-nodata'}">${s||'No data'}</span>`}
+
+// ─── LOP HELPERS ───────────────────────────────────────────
+function getLOPStatus(empName,y,m){
+  const el=empMonthLogs(empName,y,m);
+  const lateCount=el.filter(l=>l.status==='Late').length;
+  const leaveCount=el.filter(l=>l.status==='Leave').length;
+  const lopFromLate=lateCount>S.policy.lateWarningsBeforeLOP?lateCount-S.policy.lateWarningsBeforeLOP:0;
+  const excessLeave=Math.max(0,leaveCount-S.policy.casualLeavesPerMonth);
+  const lopEntries=el.filter(l=>l.status==='LOP').length;
+  return{lateCount,leaveCount,lopFromLate,excessLeave,lopEntries,totalLOP:lopFromLate+excessLeave+lopEntries};
+}
+
+function getEmp(name){return S.employees.find(e=>e.name===name)}
+function filteredEmps(store){return S.employees.filter(e=>store==='all'||e.store===store)}
+function monthLogs(y,m,store){return S.logs.filter(l=>{const d=new Date(l.date);return d.getFullYear()===y&&d.getMonth()===m&&(store==='all'||l.store===store)})}
+function empMonthLogs(name,y,m){return S.logs.filter(l=>{const d=new Date(l.date);return l.name===name&&d.getFullYear()===y&&d.getMonth()===m})}
+
+// ─── RENDER ALL ────────────────────────────────────────────
+function renderAll(){
+  const ml=MONTHS[S.month]+' '+S.year;
+  document.getElementById('month-lbl').textContent=ml;
+  document.getElementById('att-matrix-title').textContent='Attendance Matrix — '+ml;
+  document.getElementById('report-title').textContent='Month-End Report — '+ml;
+  document.getElementById('report-sub').textContent=MONTHS[S.month]+' '+S.year+' · '+wdInMonth(S.year,S.month)+' working days · RÉIA';
+  populateEBEmp();
+  renderDashboard();renderLog();renderAttendance();renderReport();renderEmp();
+}
+
+// ─── DASHBOARD ─────────────────────────────────────────────
+function renderDashboard(){
+  const y=S.year,m=S.month,store=S.store;
+  const ml=monthLogs(y,m,store);
+  const emps=filteredEmps(store);
+  const wd=wdInMonth(y,m);
+  const present=ml.filter(l=>l.status==='Present').length;
+  const late=ml.filter(l=>l.status==='Late').length;
+  const absent=ml.filter(l=>l.status==='Absent').length;
+  const leaves=ml.filter(l=>l.status==='Leave').length;
+  const perms=ml.filter(l=>l.status==='Permission').length;
+  const weekoffs=ml.filter(l=>l.status==='Week Off').length;
+  const lops=ml.filter(l=>l.status==='LOP').length;
+  // Count employees with LOP risk (late > warning threshold)
+  let lopRiskCount=0;
+  emps.forEach(emp=>{const s=getLOPStatus(emp.name,y,m);if(s.totalLOP>0)lopRiskCount++;});
+  const total=emps.length*wd||1;
+  const pct=Math.round((present+late)/total*100);
+
+  document.getElementById('kpi-grid').innerHTML=`
+    <div class="kpi" style="--kpi-color:var(--burg)">
+      <div class="kpi-label">Employees</div>
+      <div class="kpi-value">${emps.length}</div>
+      <div class="kpi-sub">${store==='all'?'Across all stores':store}</div>
+    </div>
+    <div class="kpi" style="--kpi-color:var(--s-present)">
+      <div class="kpi-label">Present Days</div>
+      <div class="kpi-value">${present}</div>
+      <div class="kpi-sub">+${late} late</div>
+    </div>
+    <div class="kpi" style="--kpi-color:var(--s-late)">
+      <div class="kpi-label">Late Arrivals</div>
+      <div class="kpi-value">${late}</div>
+      <div class="kpi-sub">>${S.policy.lateWarningsBeforeLOP} = LOP risk</div>
+    </div>
+    <div class="kpi" style="--kpi-color:var(--s-absent)">
+      <div class="kpi-label">Absent</div>
+      <div class="kpi-value">${absent}</div>
+      <div class="kpi-sub">${leaves} leave, ${perms} perm</div>
+    </div>
+    <div class="kpi" style="--kpi-color:var(--s-woff)">
+      <div class="kpi-label">Week Offs</div>
+      <div class="kpi-value">${weekoffs}</div>
+      <div class="kpi-sub">${S.policy.weekOffPerMonth}/mo allowed</div>
+    </div>
+    <div class="kpi" style="--kpi-color:var(--s-lop)">
+      <div class="kpi-label">LOP Days</div>
+      <div class="kpi-value">${lops+ml.filter(l=>l.status==='Late').reduce((a,l,_,arr)=>{const emp=getEmp(l.name);if(!emp)return a;const el2=empMonthLogs(l.name,y,m);const lateC=el2.filter(x=>x.status==='Late').length;return a+(lateC>S.policy.lateWarningsBeforeLOP?0:0)},0)}</div>
+      <div class="kpi-sub">${lopRiskCount} staff at risk</div>
+    </div>
+    <div class="kpi" style="--kpi-color:var(--burg)">
+      <div class="kpi-label">Attendance Rate</div>
+      <div class="kpi-value">${pct}%</div>
+      <div class="kpi-sub">${wd} working days</div>
+    </div>`;
+
+  const todayStr=today();
+  document.getElementById('today-label').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const todayLogs=S.logs.filter(l=>l.date===todayStr&&(store==='all'||l.store===store));
+  const ttb=document.getElementById('today-tbody');
+  if(!emps.length){ttb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--text2)">No employees. Go to Employees to add staff.</td></tr>';
+  }else{
+    ttb.innerHTML=emps.map(emp=>{
+      const log=todayLogs.find(l=>l.name===emp.name);
+      if(!log)return`<tr><td><strong>${emp.name}</strong></td><td><span class="badge b-s${emp.store.slice(-1)}">${emp.store}</span></td><td style="color:var(--text3)">—</td><td style="color:var(--text3)">—</td><td><span class="badge b-nodata">No entry</span></td></tr>`;
+      return`<tr><td><strong>${emp.name}</strong></td><td><span class="badge b-s${emp.store.slice(-1)}">${emp.store}</span></td><td style="font-weight:600">${log.checkIn||'—'}</td><td>${log.checkOut||'—'}</td><td>${badge(log.status)}</td></tr>`;
+    }).join('');
+  }
+
+  const gtb=document.getElementById('glance-tbody');
+  gtb.innerHTML=emps.map(emp=>{
+    const el=empMonthLogs(emp.name,y,m);
+    const pr=el.filter(l=>l.status==='Present').length;
+    const la=el.filter(l=>l.status==='Late').length;
+    const lv=el.filter(l=>l.status==='Leave').length;
+    const wo=el.filter(l=>l.status==='Week Off').length;
+    const ab=el.filter(l=>l.status==='Absent').length;
+    const lops=getLOPStatus(emp.name,y,m);
+    const lopTotal=lops.totalLOP;
+    return`<tr><td><strong>${emp.name}</strong></td>
+      <td><span style="color:var(--s-present);font-weight:700">${pr||'—'}</span></td>
+      <td>${la?`<span style="color:var(--s-late);font-weight:700">${la}</span>`:'—'}</td>
+      <td>${lv?`<span style="color:var(--s-leave);font-weight:700">${lv}</span>`:'—'}</td>
+      <td>${wo?`<span style="color:var(--s-woff);font-weight:700">${wo}</span>`:'—'}</td>
+      <td>${lopTotal?`<span style="color:var(--s-lop);font-weight:800;font-size:11px">⚠ ${lopTotal}</span>`:'<span style="color:var(--s-present)">✓</span>'}</td>
+      <td>${ab?`<span style="color:var(--s-absent);font-weight:700">${ab}</span>`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── QUICK ADD ─────────────────────────────────────────────
+function populateEBEmp(){
+  const sel=document.getElementById('eb-emp');
+  if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML=S.employees.map(e=>`<option value="${e.name}"${e.name===cur?' selected':''}>${e.name}</option>`).join('');
+  const ebd=document.getElementById('eb-date');
+  if(ebd&&!ebd.value)ebd.value=today();
+}
+function quickAdd(){
+  const name=document.getElementById('eb-emp').value;
+  const date=document.getElementById('eb-date').value;
+  const ci=document.getElementById('eb-in').value;
+  const co=document.getElementById('eb-out').value;
+  const status=document.getElementById('eb-status').value;
+  if(!name||!date){toast('Select an employee and date');return}
+  const emp=getEmp(name);
+  S.logs.push({id:Date.now()+'',name,store:emp?emp.store:'',date,checkIn:ci,checkOut:co,status,note:''});
+  save();renderAll();toast('Entry added — '+name);
+  document.getElementById('eb-in').value='';document.getElementById('eb-out').value='';
+}
+
+// ─── LOG ───────────────────────────────────────────────────
+function renderLog(){
+  const df=document.getElementById('log-date-filter').value;
+  const q=(document.getElementById('log-search').value||'').toLowerCase();
+  let logs=[...S.logs];
+  if(df)logs=logs.filter(l=>l.date===df);
+  if(q)logs=logs.filter(l=>l.name.toLowerCase().includes(q));
+  if(S.store!=='all')logs=logs.filter(l=>l.store===S.store);
+  logs.sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
+  const tb=document.getElementById('log-tbody');
+  if(!logs.length){
+    tb.innerHTML='<tr><td colspan="11" style="text-align:center;padding:2rem;color:var(--text2)">No entries found. Use the bar above to add attendance records.</td></tr>';
+    return;
+  }
+  tb.innerHTML=logs.map(l=>{
+    const d=new Date(l.date);
+    const emp=getEmp(l.name);
+    const hrs=l.checkIn&&l.checkOut?fmtHrs(parseTime(l.checkOut)-parseTime(l.checkIn)):'—';
+    const isLate=l.status==='Late';
+    return`<tr>
+      <td style="white-space:nowrap;color:var(--text2);font-size:11px">${l.date}</td>
+      <td style="color:var(--text3);font-size:11px">${DAYS[d.getDay()]}</td>
+      <td><strong style="font-size:12px">${l.name}</strong></td>
+      <td><span class="badge b-s${(l.store||'').slice(-1)}">${l.store||'—'}</span></td>
+      <td><span class="shift-tag">${emp?.shift||'General'}</span></td>
+      <td style="font-weight:${isLate?'700':'400'};color:${isLate?'var(--s-late)':'inherit'}">${l.checkIn||'—'}</td>
+      <td>${l.checkOut||'—'}</td>
+      <td style="color:var(--text2)">${hrs}</td>
+      <td>${badge(l.status)}</td>
+      <td style="color:var(--text2);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px">${l.note||''}</td>
+      <td class="no-print">
+        <button class="btn btn-ghost btn-sm btn-icon" title="Edit" onclick="editLog('${l.id}')">✏️</button>
+        <button class="btn btn-ghost btn-sm btn-icon btn-danger" title="Delete" onclick="delLog('${l.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function editLog(id){
+  const l=S.logs.find(x=>x.id===id);if(!l)return;
+  const opts=S.employees.map(e=>`<option${e.name===l.name?' selected':''}>${e.name}</option>`).join('');
+  openModal(`<div class="overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-head"><h2>Edit Attendance Record</h2><p>Update check-in time, status or any field below</p></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="fg span2"><label>Employee</label><select id="el-emp">${opts}</select></div>
+          <div class="fg"><label>Date</label><input type="date" id="el-date" value="${l.date}"></div>
+          <div class="fg"><label>Status</label><select id="el-status">
+            <option${l.status==='Present'?' selected':''}>Present</option>
+            <option${l.status==='Late'?' selected':''}>Late</option>
+            <option${l.status==='Half Day'?' selected':''}>Half Day</option>
+            <option${l.status==='Leave'?' selected':''}>Leave</option>
+            <option${l.status==='Week Off'?' selected':''}>Week Off</option>
+            <option${l.status==='LOP'?' selected':''}>LOP</option>
+            <option${l.status==='Permission'?' selected':''}>Permission</option>
+            <option${l.status==='Absent'?' selected':''}>Absent</option>
+          </select></div>
+          <div class="fg"><label>Check-in Time</label><input type="time" id="el-in" value="${l.checkIn||''}"></div>
+          <div class="fg"><label>Check-out Time</label><input type="time" id="el-out" value="${l.checkOut||''}"></div>
+          <div class="fg span2"><label>Note / Reason</label><input type="text" id="el-note" value="${l.note||''}" placeholder="e.g. Medical, Traffic, Personal"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditLog('${id}')">Save Changes</button>
+      </div>
+    </div>
+  </div>`);
+}
+function saveEditLog(id){
+  const l=S.logs.find(x=>x.id===id);if(!l)return;
+  const name=document.getElementById('el-emp').value;
+  const emp=getEmp(name);
+  Object.assign(l,{name,store:emp?emp.store:'',date:document.getElementById('el-date').value,
+    checkIn:document.getElementById('el-in').value,checkOut:document.getElementById('el-out').value,
+    status:document.getElementById('el-status').value,note:document.getElementById('el-note').value});
+  save();closeModal();renderAll();toast('Record updated');
+}
+function delLog(id){
+  if(!confirm('Delete this record?'))return;
+  S.logs=S.logs.filter(x=>x.id!==id);save();renderAll();toast('Record deleted');
+}
+
+// ─── ADD LOG MODAL ─────────────────────────────────────────
+function openAddLog(){
+  if(!S.employees.length){toast('Please add employees first');go('employees');return}
+  const opts=S.employees.map(e=>`<option>${e.name}</option>`).join('');
+  openModal(`<div class="overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-head"><h2>Add Attendance Entry</h2><p>Log check-in, check-out and status for any employee and date</p></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="fg span2"><label>Employee</label><select id="al-emp">${opts}</select></div>
+          <div class="fg"><label>Date</label><input type="date" id="al-date" value="${today()}"></div>
+          <div class="fg"><label>Status</label><select id="al-status">
+            <option>Present</option><option>Late</option><option>Half Day</option>
+            <option>Leave</option><option>Week Off</option><option>LOP</option>
+            <option>Permission</option><option>Absent</option>
+          </select></div>
+          <div class="fg"><label>Check-in Time</label><input type="time" id="al-in" value="10:15"></div>
+          <div class="fg"><label>Check-out Time</label><input type="time" id="al-out" value="20:30"></div>
+          <div class="fg span2"><label>Note / Reason (optional)</label><input type="text" id="al-note" placeholder="e.g. Sick leave, Late due to traffic..."></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveLog()">Save Entry</button>
+      </div>
+    </div>
+  </div>`);
+}
+function saveLog(){
+  const name=document.getElementById('al-emp').value;
+  const emp=getEmp(name);
+  const date=document.getElementById('al-date').value;
+  if(!date){toast('Please choose a date');return}
+  S.logs.push({
+    id:Date.now()+'',name,store:emp?emp.store:'',
+    date,checkIn:document.getElementById('al-in').value,
+    checkOut:document.getElementById('al-out').value,
+    status:document.getElementById('al-status').value,
+    note:document.getElementById('al-note').value
+  });
+  save();closeModal();renderAll();toast('Entry saved — '+name);
+}
+
+// ─── ATTENDANCE MATRIX ─────────────────────────────────────
+function renderAttendance(){
+  const y=S.year,m=S.month,store=S.storeAtt;
+  const emps=filteredEmps(store);
+  const days=[];for(let d=1;d<=31;d++){const dt=new Date(y,m,d);if(dt.getMonth()!==m)break;days.push(dt)}
+
+  const wrap=document.getElementById('att-matrix-wrap');
+  if(!emps.length){wrap.innerHTML='<div class="empty"><span class="empty-icon">👥</span><p>No employees found.</p></div>';return}
+
+  const MC={Present:'mc-present',Late:'mc-late',Absent:'mc-absent',Leave:'mc-leave',Permission:'mc-perm','Half Day':'mc-half','Week Off':'mc-woff','LOP':'mc-lop'};
+  const ABBR={Present:'P',Late:'L',Absent:'A',Leave:'Lv',Permission:'Pe','Half Day':'H','Week Off':'WO','LOP':'LOP'};
+
+  let html=`<table><thead><tr><th style="min-width:130px;position:sticky;left:0;z-index:2;background:var(--burg-ll)">Employee</th>`;
+  days.forEach(d=>{
+    const we=isWE(d);
+    html+=`<th class="ta-c" style="min-width:32px;${we?'color:var(--text3);':''}padding:8px 4px">${d.getDate()}<br><span style="font-weight:400;font-size:8px">${DAYS[d.getDay()]}</span></th>`;
+  });
+  html+='</tr></thead><tbody>';
+
+  emps.forEach(emp=>{
+    html+=`<tr><td style="white-space:nowrap;position:sticky;left:0;background:var(--white);z-index:1">
+      <strong style="font-size:11px">${emp.name}</strong>
+      <span class="badge b-s${emp.store.slice(-1)}" style="margin-left:5px">${emp.store}</span>
+    </td>`;
+    days.forEach(d=>{
+      const dk2=dk(d);
+      const we=isWE(d);
+      if(we){html+=`<td class="ta-c matrix-cell mc-weekend">·</td>`;return}
+      const log=S.logs.find(l=>l.name===emp.name&&l.date===dk2);
+      if(!log){html+=`<td class="ta-c matrix-cell mc-empty" title="No entry">·</td>`;return}
+      const cls=MC[log.status]||'mc-empty';
+      const abbr=ABBR[log.status]||'?';
+      const tip=`${log.status}${log.checkIn?' · In: '+log.checkIn:''}${log.checkOut?' · Out: '+log.checkOut:''}${log.note?' · '+log.note:''}`;
+      html+=`<td class="ta-c matrix-cell ${cls}" title="${tip}">${abbr}</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  wrap.innerHTML=html;
+
+  // Summary
+  const stb=document.getElementById('att-summary-tbody');
+  const wd=wdInMonth(y,m);
+  stb.innerHTML=emps.map(emp=>{
+    const el=empMonthLogs(emp.name,y,m);
+    const pr=el.filter(l=>l.status==='Present').length;
+    const la=el.filter(l=>l.status==='Late').length;
+    const ab=el.filter(l=>l.status==='Absent').length;
+    const lv=el.filter(l=>l.status==='Leave').length;
+    const pe=el.filter(l=>l.status==='Permission').length;
+    const hd=el.filter(l=>l.status==='Half Day').length;
+    const wo=el.filter(l=>l.status==='Week Off').length;
+    const lopData=getLOPStatus(emp.name,y,m);
+    const lopTotal=lopData.totalLOP;
+    const pct=wd?Math.round((pr+la+hd*.5)/wd*100):0;
+    const cinTimes=el.map(l=>parseTime(l.checkIn)).filter(t=>t!==null);
+    const totalMins=el.reduce((a,l)=>{if(l.checkIn&&l.checkOut){const d=parseTime(l.checkOut)-parseTime(l.checkIn);return a+(d>0?d:0)}return a},0);
+    const barCol=pct>=90?'var(--s-present)':pct>=75?'var(--s-late)':'var(--s-absent)';
+    const e2=getEmp(emp.name);
+    return`<tr>
+      <td><strong>${emp.name}</strong></td>
+      <td><span class="badge b-s${emp.store.slice(-1)}">${emp.store}</span></td>
+      <td><span class="shift-tag">${e2?.shift||'General'}</span></td>
+      <td class="ta-c">${wd}</td>
+      <td class="ta-c" style="color:var(--s-present);font-weight:700">${pr}</td>
+      <td class="ta-c" style="color:${la?'var(--s-late)':'var(--text3)'};font-weight:${la?700:400}">${la||'—'}</td>
+      <td class="ta-c" style="color:${ab?'var(--s-absent)':'var(--text3)'};font-weight:${ab?700:400}">${ab||'—'}</td>
+      <td class="ta-c">${lv||'—'}</td>
+      <td class="ta-c" style="color:var(--s-woff)">${wo||'—'}</td>
+      <td class="ta-c" style="color:${lopTotal?'var(--s-lop)':'var(--text3)'};font-weight:${lopTotal?700:400}">${lopTotal?`⚠ ${lopTotal}`:'—'}</td>
+      <td class="ta-c">${pe||'—'}</td>
+      <td class="ta-c">${minToStr(avg(cinTimes))}</td>
+      <td class="ta-c">${fmtHrs(totalMins)}</td>
+      <td><div class="prog-wrap"><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(pct,100)}%;background:${barCol}"></div></div><span class="prog-pct" style="color:${barCol}">${pct}%</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── REPORT ────────────────────────────────────────────────
+function renderReport(){
+  const y=S.year,m=S.month,store=S.storeRep;
+  const emps=filteredEmps(store);
+  const wd=wdInMonth(y,m);
+  const ml=monthLogs(y,m,store);
+
+  if(!emps.length){document.getElementById('report-body').innerHTML='<div class="empty"><span class="empty-icon">📋</span><p>No employees for this filter.</p></div>';return}
+
+  const totalP=ml.filter(l=>l.status==='Present').length;
+  const totalL=ml.filter(l=>l.status==='Late').length;
+  const totalA=ml.filter(l=>l.status==='Absent').length;
+  const totalLv=ml.filter(l=>l.status==='Leave').length;
+  const totalPe=ml.filter(l=>l.status==='Permission').length;
+  const totalWO=ml.filter(l=>l.status==='Week Off').length;
+  const totalLOP=ml.filter(l=>l.status==='LOP').length;
+  const overallPct=emps.length&&wd?Math.round((totalP+totalL)/(emps.length*wd)*100):0;
+
+  let html=`
+  <!-- RÉIA Report Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:2px solid var(--burg)">
+    <div>
+      <div style="font-family:var(--font-display);font-size:26px;font-weight:600;color:var(--burg);letter-spacing:.1em">RÉIA</div>
+      <div style="font-size:11px;color:var(--text2);letter-spacing:.08em;text-transform:uppercase">Monthly Attendance Report · ${MONTHS[m]} ${y}</div>
+    </div>
+    <div style="text-align:right;font-size:11px;color:var(--text2)">
+      Generated: ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}<br>
+      Working days: ${wd} · Employees: ${emps.length}
+    </div>
+  </div>
+
+  <!-- Leave Policy Info Box -->
+  <div style="background:var(--beige-l);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;margin-bottom:1.25rem;display:flex;gap:2rem;flex-wrap:wrap;font-size:11px;color:var(--text2)">
+    <span>📋 <strong>Leave Policy:</strong> ${S.policy.casualLeavesPerMonth} Casual Leaves/month</span>
+    <span>📅 ${S.policy.weekOffPerMonth} Week Offs/month (1 per week)</span>
+    <span>⚠️ Late warnings allowed: ${S.policy.lateWarningsBeforeLOP} — beyond this = LOP</span>
+  </div>
+
+  <div class="report-summary">
+    <div class="rs-box"><div class="rs-val" style="color:var(--burg)">${overallPct}%</div><div class="rs-lbl">Overall Attendance</div></div>
+    <div class="rs-box"><div class="rs-val">${emps.length}</div><div class="rs-lbl">Employees</div></div>
+    <div class="rs-box"><div class="rs-val">${wd}</div><div class="rs-lbl">Working Days</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-present)">${totalP}</div><div class="rs-lbl">Present</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-late)">${totalL}</div><div class="rs-lbl">Late</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-absent)">${totalA}</div><div class="rs-lbl">Absent</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-leave)">${totalLv}</div><div class="rs-lbl">Leave</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-woff)">${totalWO}</div><div class="rs-lbl">Week Offs</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-lop)">${totalLOP}</div><div class="rs-lbl">LOP Days</div></div>
+    <div class="rs-box"><div class="rs-val" style="color:var(--s-perm)">${totalPe}</div><div class="rs-lbl">Permissions</div></div>
+  </div>
+
+  <p style="font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--burg-d);margin-bottom:10px;letter-spacing:.03em">Employee-wise Breakdown</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr>
+      <th>#</th><th>Employee</th><th>Store</th><th>Shift</th>
+      <th class="ta-c">Working Days</th><th class="ta-c">Present</th>
+      <th class="ta-c">Late</th><th class="ta-c">Absent</th>
+      <th class="ta-c">Leave</th><th class="ta-c">Week Off</th><th class="ta-c">Permission</th>
+      <th class="ta-c">Half Day</th><th class="ta-c">LOP Days</th>
+      <th class="ta-c">Avg Check-in</th>
+      <th class="ta-c">Total Hours</th><th class="ta-c">Attendance %</th>
+      <th>Remark</th>
+    </tr></thead><tbody>`;
+
+  emps.forEach((emp,i)=>{
+    const el=empMonthLogs(emp.name,y,m);
+    const pr=el.filter(l=>l.status==='Present').length;
+    const la=el.filter(l=>l.status==='Late').length;
+    const ab=el.filter(l=>l.status==='Absent').length;
+    const lv=el.filter(l=>l.status==='Leave').length;
+    const pe=el.filter(l=>l.status==='Permission').length;
+    const hd=el.filter(l=>l.status==='Half Day').length;
+    const wo=el.filter(l=>l.status==='Week Off').length;
+    const lopData=getLOPStatus(emp.name,y,m);
+    const lopTotal=lopData.totalLOP;
+    const pct=wd?Math.round((pr+la+hd*.5)/wd*100):0;
+    const cinTimes=el.map(l=>parseTime(l.checkIn)).filter(t=>t!==null);
+    const totalMins=el.reduce((a,l)=>{if(l.checkIn&&l.checkOut){const d=parseTime(l.checkOut)-parseTime(l.checkIn);return a+(d>0?d:0)}return a},0);
+    const e2=getEmp(emp.name);
+    const remark=pct>=95?'<span class="remark-excellent">Excellent</span>':pct>=85?'<span class="remark-good">Good</span>':pct>=75?'<span class="remark-avg">Average</span>':pct>=60?'<span class="remark-attention">Needs Attention</span>':'<span class="remark-critical">⚠ Critical</span>';
+    const pctColor=pct>=85?'var(--s-present)':pct>=70?'var(--s-late)':'var(--s-absent)';
+    const lopCell=lopTotal?`<span style="color:var(--s-lop);font-weight:800">⚠ ${lopTotal}</span>`:'<span style="color:var(--s-present)">—</span>';
+    html+=`<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td><strong>${emp.name}</strong></td>
+      <td><span class="badge b-s${emp.store.slice(-1)}">${emp.store}</span></td>
+      <td><span class="shift-tag">${e2?.shift||'General'}</span></td>
+      <td class="ta-c">${wd}</td>
+      <td class="ta-c" style="color:var(--s-present);font-weight:700">${pr}</td>
+      <td class="ta-c" style="color:${la?'var(--s-late)':'var(--text3)'};font-weight:${la?700:400}">${la}</td>
+      <td class="ta-c" style="color:${ab?'var(--s-absent)':'var(--text3)'};font-weight:${ab?700:400}">${ab}</td>
+      <td class="ta-c">${lv}</td><td class="ta-c" style="color:var(--s-woff)">${wo}</td><td class="ta-c">${pe}</td><td class="ta-c">${hd}</td>
+      <td class="ta-c">${lopCell}</td>
+      <td class="ta-c">${minToStr(avg(cinTimes))}</td>
+      <td class="ta-c">${fmtHrs(totalMins)}</td>
+      <td class="ta-c" style="font-weight:700;color:${pctColor}">${pct}%</td>
+      <td>${remark}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table></div>`;
+
+  // Late warnings & LOP summary per employee
+  html+=`<div class="sep"></div>
+  <p style="font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--burg-d);margin-bottom:10px;letter-spacing:.03em">Late Warnings & Loss of Pay Summary</p>
+  <div style="font-size:11px;color:var(--text2);margin-bottom:10px">Threshold: <strong>${S.policy.lateWarningsBeforeLOP} late arrivals</strong> allowed per month · <strong>${S.policy.casualLeavesPerMonth} casual leaves</strong> allowed · Beyond these = Loss of Pay</div>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Employee</th><th>Store</th><th>Late Count</th><th>Warnings Used</th><th>LOP from Late</th><th>Leaves Taken</th><th>Casual Leave Limit</th><th>Excess Leave LOP</th><th>Total LOP Days</th><th>Status</th></tr></thead>
+    <tbody>`;
+  emps.forEach(emp=>{
+    const ls=getLOPStatus(emp.name,y,m);
+    const warningsUsed=Math.min(ls.lateCount,S.policy.lateWarningsBeforeLOP);
+    const statusHtml=ls.totalLOP>0?`<span class="badge b-lop">⚠ LOP: ${ls.totalLOP} days</span>`:'<span class="badge b-present">✓ Clear</span>';
+    html+=`<tr>
+      <td><strong>${emp.name}</strong></td>
+      <td><span class="badge b-s${emp.store.slice(-1)}">${emp.store}</span></td>
+      <td style="color:${ls.lateCount>S.policy.lateWarningsBeforeLOP?'var(--s-absent)':'var(--s-late)'};font-weight:700">${ls.lateCount}</td>
+      <td style="color:var(--text2)">${warningsUsed} / ${S.policy.lateWarningsBeforeLOP}</td>
+      <td style="color:${ls.lopFromLate?'var(--s-lop)':'var(--text3)'};font-weight:${ls.lopFromLate?700:400}">${ls.lopFromLate||'—'}</td>
+      <td style="color:${ls.leaveCount>S.policy.casualLeavesPerMonth?'var(--s-absent)':'var(--text)'}">${ls.leaveCount}</td>
+      <td>${S.policy.casualLeavesPerMonth}</td>
+      <td style="color:${ls.excessLeave?'var(--s-lop)':'var(--text3)'};font-weight:${ls.excessLeave?700:400}">${ls.excessLeave||'—'}</td>
+      <td style="font-weight:800;color:${ls.totalLOP?'var(--s-lop)':'var(--text3)'}">${ls.totalLOP||'—'}</td>
+      <td>${statusHtml}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table></div>`;
+
+  // Late log
+  const lateLogs=ml.filter(l=>l.status==='Late').sort((a,b)=>a.date.localeCompare(b.date));
+  html+=`<div class="sep"></div>
+  <p style="font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--burg-d);margin-bottom:10px;letter-spacing:.03em">Late Arrival Detail</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Employee</th><th>Store</th><th>Date</th><th>Day</th><th>Check-in</th><th>Shift Start</th><th>Late By</th><th>Note</th></tr></thead>
+    <tbody>`;
+  if(!lateLogs.length){
+    html+=`<tr><td colspan="8" style="text-align:center;padding:1.25rem;color:var(--text2)">No late arrivals this month 🎉</td></tr>`;
+  }else{
+    lateLogs.forEach(l=>{
+      const d=new Date(l.date);
+      const e2=getEmp(l.name);
+      const shift=parseTime(e2?.shiftStart);
+      const cin=parseTime(l.checkIn);
+      const lateBy=shift!==null&&cin!==null?Math.max(0,cin-shift):null;
+      html+=`<tr>
+        <td><strong>${l.name}</strong></td>
+        <td><span class="badge b-s${(l.store||'').slice(-1)}">${l.store}</span></td>
+        <td style="color:var(--text2);font-size:11px">${l.date}</td>
+        <td style="color:var(--text2)">${DAYS_FULL[d.getDay()]}</td>
+        <td style="color:var(--s-late);font-weight:700">${l.checkIn||'—'}</td>
+        <td>${e2?.shiftStart||'10:15'}</td>
+        <td>${lateBy!==null?`<strong>${lateBy} min</strong>`:'—'}</td>
+        <td style="color:var(--text2);font-size:11px">${l.note||'—'}</td>
+      </tr>`;
+    });
+  }
+  html+=`</tbody></table></div>
+
+  <div style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--text3)">
+    <span>RÉIA · Attendance Report · ${MONTHS[m]} ${y}</span>
+    <span style="font-family:var(--font-display);font-size:12px;color:var(--burg);letter-spacing:.08em">RÉIA</span>
+  </div>`;
+
+  document.getElementById('report-body').innerHTML=html;
+}
+
+// ─── EMPLOYEES ─────────────────────────────────────────────
+function renderEmp(){
+  const q=(document.getElementById('emp-search').value||'').toLowerCase();
+  const store=S.storeEmp;
+  const emps=S.employees.filter(e=>(store==='all'||e.store===store)&&(!q||e.name.toLowerCase().includes(q)));
+  const y=S.year,m=S.month,wd=wdInMonth(y,m);
+  const tb=document.getElementById('emp-tbody');
+  if(!emps.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><span class="empty-icon">👥</span><p>No employees. Click Add Employee to start.</p></div></td></tr>';return}
+  tb.innerHTML=emps.map(emp=>{
+    const el=empMonthLogs(emp.name,y,m);
+    const pr=el.filter(l=>['Present','Late'].includes(l.status)).length;
+    const pct=wd?Math.round(pr/wd*100):0;
+    const barCol=pct>=85?'var(--s-present)':'var(--s-late)';
+    return`<tr>
+      <td><strong>${emp.name}</strong></td>
+      <td><span class="badge b-s${emp.store.slice(-1)}">${emp.store}</span></td>
+      <td><span class="shift-tag">${emp.shift||'General'}</span></td>
+      <td>${emp.shiftStart||'10:15'}</td>
+      <td>${emp.grace||'15'} min</td>
+      <td style="min-width:120px"><div class="prog-wrap"><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(pct,100)}%;background:${barCol}"></div></div><span class="prog-pct" style="font-size:10px;color:${barCol}">${pct}%</span></div></td>
+      <td class="no-print">
+        <button class="btn btn-ghost btn-sm" onclick="openEmpModal('${emp.name.replace(/'/g,"\\'")}')">✏️ Edit</button>
+        <button class="btn btn-ghost btn-sm btn-danger" onclick="delEmp('${emp.name.replace(/'/g,"\\'")}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function openEmpModal(name){
+  const emp=name?S.employees.find(e=>e.name===name):null;
+  openModal(`<div class="overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-head"><h2>${emp?'Edit Employee':'Add Employee'}</h2><p>Set shift time and grace period for late detection</p></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="fg span2"><label>Full Name</label><input type="text" id="em-name" value="${emp?.name||''}" placeholder="e.g. Ravi Kumar"></div>
+          <div class="fg"><label>Store</label><select id="em-store">
+            <option${emp?.store==='Store 1'?' selected':''}>Store 1</option>
+            <option${emp?.store==='Store 2'?' selected':''}>Store 2</option>
+          </select></div>
+          <div class="fg"><label>Shift Type</label><select id="em-shift">
+            <option${emp?.shift==='General'?' selected':''}>General</option>
+            <option${emp?.shift==='Morning'?' selected':''}>Morning</option>
+            <option${emp?.shift==='Afternoon'?' selected':''}>Afternoon</option>
+            <option${emp?.shift==='Night'?' selected':''}>Night</option>
+          </select></div>
+          <div class="fg"><label>Shift Start Time</label><input type="time" id="em-stime" value="${emp?.shiftStart||'10:15'}"></div>
+          <div class="fg"><label>Grace Period (minutes)</label><input type="number" id="em-grace" value="${emp?.grace||'15'}" min="0" max="60"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEmp(${emp?`'${name.replace(/'/g,"\\'")}'`:null})">${emp?'Save Changes':'Add Employee'}</button>
+      </div>
+    </div>
+  </div>`);
+  setTimeout(()=>document.getElementById('em-name').focus(),60);
+}
+function saveEmp(ename){
+  const name=document.getElementById('em-name').value.trim();
+  if(!name){toast('Please enter a name');return}
+  const store=document.getElementById('em-store').value;
+  const shift=document.getElementById('em-shift').value;
+  const shiftStart=document.getElementById('em-stime').value;
+  const grace=document.getElementById('em-grace').value;
+  if(ename){
+    const emp=S.employees.find(e=>e.name===ename);
+    if(emp){Object.assign(emp,{name,store,shift,shiftStart,grace});
+      S.logs.forEach(l=>{if(l.name===ename){l.name=name;l.store=store}})}
+  }else{
+    if(S.employees.find(e=>e.name===name)){toast('Employee already exists');return}
+    S.employees.push({name,store,shift,shiftStart,grace});
+  }
+  save();closeModal();renderAll();toast(ename?'Employee updated':'Employee added — '+name);
+}
+function delEmp(name){
+  if(!confirm(`Remove "${name}" and all their records?`))return;
+  S.employees=S.employees.filter(e=>e.name!==name);
+  S.logs=S.logs.filter(l=>l.name!==name);
+  save();renderAll();toast('Employee removed');
+}
+
+// ─── CSV IMPORT/EXPORT ──────────────────────────────────────
+function handleCSV(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const lines=e.target.result.split('\n').filter(l=>l.trim());
+    if(lines.length<2){document.getElementById('import-result').innerHTML='<p style="color:var(--s-absent)">File seems empty.</p>';return}
+    const headers=lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,'').toLowerCase());
+    const fi=k=>headers.findIndex(h=>h.includes(k));
+    const ni=fi('name'),si=fi('store'),di=fi('date'),ci=fi('check-in')||fi('checkin'),co=fi('check-out')||fi('checkout'),ti=fi('status'),noi=fi('note');
+    if(ni<0||di<0){document.getElementById('import-result').innerHTML='<p style="color:var(--s-absent)">Could not find Name and Date columns.</p>';return}
+    let added=0,skipped=0;
+    for(let i=1;i<lines.length;i++){
+      const cols=lines[i].split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+      const name=cols[ni],date=cols[di];
+      if(!name||!date){skipped++;continue}
+      const store=si>=0?cols[si]:'Store 1';
+      const checkIn=ci>=0?cols[ci]:'';const checkOut=co>=0?cols[co]:'';
+      const rawStatus=ti>=0?cols[ti]:'Present';
+      const statusMap={'present':'Present','late':'Late','absent':'Absent','leave':'Leave','permission':'Permission','half day':'Half Day','half':'Half Day','week off':'Week Off','weekoff':'Week Off','wo':'Week Off','lop':'LOP','loss of pay':'LOP'};
+      const status=statusMap[rawStatus.toLowerCase()]||'Present';
+      const note=noi>=0?cols[noi]:'';
+      if(!S.employees.find(e=>e.name===name))S.employees.push({name,store,shift:'General',shiftStart:'10:15',grace:'15'});
+      S.logs.push({id:Date.now()+'_'+i,name,store,date,checkIn,checkOut,status,note});
+      added++;
+    }
+    save();renderAll();
+    document.getElementById('import-result').innerHTML=`<div style="padding:10px 14px;background:var(--s-presentl);border-radius:var(--r-md);color:var(--s-present);font-size:12px;font-weight:500;border-left:3px solid var(--s-present)">✓ Imported ${added} records${skipped?` — ${skipped} rows skipped`:''}</div>`;
+  };
+  reader.readAsText(file);event.target.value='';
+}
+function dlTemplate(){
+  const csv='Name,Store,Date,Check-in,Check-out,Status,Note\nArun Selvaraj,Store 1,2026-06-02,10:18,20:30,Present,\nPriya Meenakshi,Store 1,2026-06-02,10:55,20:30,Late,Traffic\nSuresh Babu,Store 2,2026-06-03,,,Leave,Medical leave\n';
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='reia_attendance_template.csv';a.click();
+}
+function exportAll(){
+  if(!S.logs.length){toast('No data to export');return}
+  const rows=['Name,Store,Date,Check-in,Check-out,Status,Note'];
+  [...S.logs].sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name))
+    .forEach(l=>rows.push(`"${l.name}","${l.store}","${l.date}","${l.checkIn||''}","${l.checkOut||''}","${l.status}","${l.note||''}"`));
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\n'));
+  a.download=`reia_data_${S.year}_${String(S.month+1).padStart(2,'0')}.csv`;a.click();toast('Data exported');
+}
+function exportReport(){
+  const y=S.year,m=S.month,store=S.storeRep;
+  const emps=filteredEmps(store);const wd=wdInMonth(y,m);
+  const rows=['Employee,Store,Shift,Working Days,Present,Late,Absent,Leave,Permission,Half Day,Avg Check-in,Total Hours,Attendance %'];
+  emps.forEach(emp=>{
+    const el=empMonthLogs(emp.name,y,m);
+    const pr=el.filter(l=>l.status==='Present').length;
+    const la=el.filter(l=>l.status==='Late').length;
+    const ab=el.filter(l=>l.status==='Absent').length;
+    const lv=el.filter(l=>l.status==='Leave').length;
+    const pe=el.filter(l=>l.status==='Permission').length;
+    const hd=el.filter(l=>l.status==='Half Day').length;
+    const pct=wd?Math.round((pr+la+hd*.5)/wd*100):0;
+    const cinTimes=el.map(l=>parseTime(l.checkIn)).filter(t=>t!==null);
+    const totalMins=el.reduce((a,l)=>{if(l.checkIn&&l.checkOut){const d=parseTime(l.checkOut)-parseTime(l.checkIn);return a+(d>0?d:0)}return a},0);
+    const e2=getEmp(emp.name);
+    rows.push(`"${emp.name}","${emp.store}","${e2?.shift||'General'}",${wd},${pr},${la},${ab},${lv},${pe},${hd},"${minToStr(avg(cinTimes))}","${fmtHrs(totalMins)}","${pct}%"`);
+  });
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\n'));
+  a.download=`reia_report_${MONTHS[m]}_${y}.csv`;a.click();toast('Report exported');
+}
+function clearAll(){if(!confirm('Clear all employees and records? This cannot be undone.'))return;S.employees=[];S.logs=[];save();renderAll();toast('All data cleared')}
+
+// ─── SAMPLE DATA ────────────────────────────────────────────
+function loadSample(silent){
+  if(!silent&&!confirm('Load sample data?'))return;
+  const EMP=[
+    {name:'Arun Selvaraj',store:'Store 1',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Priya Meenakshi',store:'Store 1',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Karthik Raja',store:'Store 1',shift:'General',shiftStart:'10:15',grace:'10'},
+    {name:'Lakshmi Devi',store:'Store 1',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Murugan P',store:'Store 1',shift:'General',shiftStart:'10:15',grace:'20'},
+    {name:'Suresh Babu',store:'Store 2',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Deepa Nair',store:'Store 2',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Vijay Kumar',store:'Store 2',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Anitha Krishnan',store:'Store 2',shift:'General',shiftStart:'10:15',grace:'15'},
+    {name:'Saranya T',store:'Store 2',shift:'General',shiftStart:'10:15',grace:'10'},
+  ];
+  EMP.forEach(e=>{if(!S.employees.find(x=>x.name===e.name))S.employees.push(e)});
+  const y=S.year,m=S.month;
+  const SCENARIOS=[
+    {s:'Present',ci:'10:10',co:'20:30'},{s:'Present',ci:'10:15',co:'20:30'},
+    {s:'Present',ci:'10:12',co:'20:25'},{s:'Late',ci:'10:45',co:'20:30'},
+    {s:'Late',ci:'11:20',co:'20:30'},{s:'Present',ci:'10:05',co:'20:30'},
+    {s:'Absent',ci:'',co:''},{s:'Leave',ci:'',co:''},
+    {s:'Permission',ci:'10:15',co:'14:00'},{s:'Present',ci:'10:18',co:'20:30'}
+  ];
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    const dt=new Date(y,m,d);
+    if(isWE(dt))continue;
+    const dateStr=dk(dt);
+    EMP.forEach(e=>{
+      if(S.logs.find(l=>l.name===e.name&&l.date===dateStr))return;
+      const sc=SCENARIOS[Math.floor(Math.random()*SCENARIOS.length)];
+      S.logs.push({id:Date.now()+'_'+d+'_'+e.name,name:e.name,store:e.store,date:dateStr,checkIn:sc.ci,checkOut:sc.co,status:sc.s,note:''});
+    });
+  }
+  save();renderAll();
+  if(!silent)toast('Sample data loaded');
+}
+
+// ─── MODAL ──────────────────────────────────────────────────
+function openModal(html){document.getElementById('modal-root').innerHTML=html}
+function closeModal(){document.getElementById('modal-root').innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()})
+
+// ─── TOAST ──────────────────────────────────────────────────
+function toast(msg,duration=2400){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),duration);
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+document.getElementById('log-date-filter').value=today();
+renderAll();
+</script>
+</body>
+</html>
